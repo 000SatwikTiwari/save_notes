@@ -8,7 +8,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const app = express();
 const cookieParser = require("cookie-parser");
-
+const { Resend } = require("resend");
 app.use(express.json());
 app.use(cookieParser());
 
