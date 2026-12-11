@@ -9,8 +9,13 @@ const jwt = require("jsonwebtoken");
 const app = express();
 const cookieParser = require("cookie-parser");
 const { Resend } = require("resend");
+const path = require("path");
 app.use(express.json());
 app.use(cookieParser());
+
+// Serve the frontend (public/index.html) from this same server.
+// Same origin => no CORS problems, and the refresh-token cookie works.
+app.use(express.static(path.join(__dirname, "public")));
 
 // Temporary pending users
 const pendingUsers = new Map();
@@ -151,12 +156,12 @@ app.post("/register", async(req,res)=>{
         const password=req.body.password;
 
         if(!email){
-            res.status(400).json({
+            return res.status(400).json({
                 message:"Enter email"
             })
         }
         if(!password){
-            res.status(400).json({
+            return res.status(400).json({
                 message:"Enter password"
             })
         }
@@ -528,8 +533,3 @@ app.delete("/delete/:id", authMiddleware, async (req, res) => {
 
   
 serveron();
-
-
-
-
-
