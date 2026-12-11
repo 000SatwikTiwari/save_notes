@@ -10,8 +10,33 @@ const app = express();
 const cookieParser = require("cookie-parser");
 const { Resend } = require("resend");
 const path = require("path");
+const cors = require("cors");
 app.use(express.json());
 app.use(cookieParser());
+
+// ---- CORS: lets a frontend hosted on another origin call this API ----
+// Add more origins on Render via env var ALLOWED_ORIGINS (comma separated),
+// e.g. ALLOWED_ORIGINS=https://my-site.netlify.app
+const allowedOrigins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5500",   // VS Code Live Server
+    "http://127.0.0.1:5500",
+    "http://localhost:5173",   // Vite
+    ...(process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean)
+];
+app.use(cors({
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true
+}));
+
+// Cookie settings: cross-site frontends need SameSite=None + Secure (HTTPS)
+const isProd = process.env.NODE_ENV === "production";
+const refreshCookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax"
+};
 
 // Serve the frontend (public/index.html) from this same server.
 // Same origin => no CORS problems, and the refresh-token cookie works.
@@ -312,9 +337,7 @@ app.post("/login", async(req,res)=>{
 
                         // 7. Store refresh token in HTTP-only cookie
         res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            ...refreshCookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -388,11 +411,7 @@ app.post("/refresh-token", async (req, res) => {
 app.post("/logout", async (req, res) => {
 
     // Clear refresh token cookie
-    res.clearCookie("refreshToken", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict"
-    });
+    res.clearCookie("refreshToken", refreshCookieOptions);
 
     res.status(200).json({
         message: "Logout successful"
