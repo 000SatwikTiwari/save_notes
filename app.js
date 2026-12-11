@@ -86,26 +86,26 @@ async function sendOTP(email, otp) {
 }
 
 // SERVER START
+// SERVER START
 async function serveron() {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
 
         console.log("MongoDB connected");
 
-        await transporter.verify();
-
-        console.log("Gmail connected");
-
         const PORT = process.env.PORT || 3000;
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
         });
+
     }
     catch (e) {
-        console.log(e);
+        console.log("Server startup error:", e);
+        process.exit(1);
     }
 }
+
 
 // AUTH MIDDLEWARE
 function authMiddleware(req, res, next) {
